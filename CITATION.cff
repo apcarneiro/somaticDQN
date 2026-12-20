@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this code or dataset in your research, please cite our IEEE Access paper."
+title: "Somatic Deep Q-Network: A scientific essay about Somatic Reinforcement Learning Framework"
+authors:
+  - family-names: "Carneiro"
+    given-names: "Artur P."
+    orcid: "https://orcid.org"
+  - family-names: "Last Name 2"
+    given-names: "First Name 2"
+url: "https://github.com"
+license: MIT
+preferred-citation:
+  type: article
+  title: "Somatic Deep Q-Network: A scientific essay about Somatic Reinforcement Learning Framework"
+  authors:
+    - family-names: "Carneiro"
+      given-names: "Artur P."
+    - family-names: "Last Name 2"
+      given-names: "First Name 2"
+  journal: "IEEE Access"
+  year: 2026
+  # Uncomment and fill in the fields below once the paper is published:
+  # volume: 14
+  # start: 1
+  # end: 10
+  # doi: "10.1109/ACCESS.2026.XXXXXXX"
