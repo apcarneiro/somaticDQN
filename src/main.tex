@@ -1,0 +1,593 @@
+\documentclass{ieeeaccess}
+%Adjusted 05/13/2026 at the byline author names
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+
+\usepackage{bm}
+\makeatletter
+\AtBeginDocument{\DeclareMathVersion{bold}
+\SetSymbolFont{operators}{bold}{T1}{times}{b}{n}
+\SetSymbolFont{NewLetters}{bold}{T1}{times}{b}{it}
+\SetMathAlphabet{\mathrm}{bold}{T1}{times}{b}{n}
+\SetMathAlphabet{\mathit}{bold}{T1}{times}{b}{it}
+\SetMathAlphabet{\mathbf}{bold}{T1}{times}{b}{n}
+\SetMathAlphabet{\mathtt}{bold}{OT1}{pcr}{b}{n}
+\SetSymbolFont{symbols}{bold}{OMS}{cmsy}{b}{n}
+\renewcommand\boldmath{\@nomath\boldmath\mathversion{bold}}}
+\makeatother
+
+
+% Opcional: altera "Require" e "Ensure" para "Input" e "Output"
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{10.1109/ACCESS.2024.0429000}
+
+\title{Somatic Deep Q-Network: A scientific essay about Somatic Reinforcement Learning Framework}
+
+\author{\uppercase{Artur P. Carneiro}\authorrefmark{1}, 
+	\uppercase{Danilo H. Perico}\authorrefmark{2} \IEEEmembership{Member, IEEE}, 
+	\uppercase{Reinaldo A. C. Bianchi}\authorrefmark{3} \IEEEmembership{Member, IEEE}} 
+
+\address[1]{Centro Universitário da Fundação Educacional Inaciana - FEI\\
+ São Bernardo do Campo, SP, Brasil (e-mail: acarneiro@fei.edu.br)}
+\address[2]{Centro Universitário da Fundação Educacional Inaciana - FEI\\
+	São Bernardo do Campo, SP, Brasil (e-mail: dperico@fei.edu.br)}
+\address[3]{Centro Universitário da Fundação Educacional Inaciana - FEI\\
+	São Bernardo do Campo, SP, Brasil (e-mail: rbianchi@fei.edu.br)}
+
+\tfootnote{This work was supported in part by São Paulo Research Foundation (FAPESP) under Grant 2024/15527-9, in part by Brazilian National Council for Scientific and Technological Development (CNPq) under Grant 308134/2022-2 and Grant 309525/2026-8, and in part by the Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES) under Grant 001.}
+
+%\markboth
+%{Author \headeretal: Preparation of Papers for IEEE TRANSACTIONS and JOURNALS}
+%{Author \headeretal: Preparation of Papers for IEEE TRANSACTIONS and JOURNALS}
+
+\corresp{Corresponding author: Artur P. Carneiro (e-mail: acarneiro@fei.edu.br).}
+
+\begin{abstract}
+	This document presents the results of trials conducted as part of the development of a reinforcement learning algorithm with an enhanced bio-inspired mechanism based on the somatic marker hypothesis called Somatic Reinforcement Learning. 
+\end{abstract}
+
+\begin{keywords}
+	Machine Learning, Reinforcement Learning, Deep Q-Network, Somatic Marker Hypothesis, Artificial Inteligence
+\end{keywords}
+
+
+\titlepgskip=-21pt
+
+\maketitle
+
+
+\section{Introduction} \label{sec:introduction}
+\PARstart{O}{s} algoritmos de Aprendizado por Reforço (RL) revolucionaram a capacidade de sistemas computacionais tomarem decisões autônomas em ambientes complexos, desde jogos eletrônicos até a robótica. Tradicionalmente, esses algoritmos baseiam-se em análises racionais de utilidade esperada, seguindo princípios cartesianos que priorizam maximizar recompensas futuras. Contudo, evidências consolidadas na neurociência, psicologia e biologia demonstram que a racionalidade pura, desprovida de emoções, é biologicamente implausível e funcionalmente deficiente. As emoções evoluíram como mecanismos psicodinâmicos de primeira ordem que conferem vantagens adaptativas essenciais à sobrevivência, modulando a atenção, a memória, o aprendizado e o comportamento social. 
+
+Um dos pilares teóricos mais influentes nessa interseção é a Hipótese dos Marcadores Somáticos (SMH), formulada por António Damásio. Estudos com pacientes que sofreram lesões no córtex pré-frontal ventromedial revelaram que, embora mantivessem suas capacidades lógico-analíticas intactas, apresentavam severas dificuldades na tomada de decisão sob incerteza. Segundo a SMH, estados fisiológicos e emocionais codificam sinais avaliativos — os marcadores somáticos — que atuam como atalhos pré-lógicos, restringindo o espaço de busca e enviesando a seleção de ações antes mesmo do raciocínio deliberativo consciente. A validação empírica clássica desse fenômeno ocorreu por meio do Iowa Gambling Task (IGT), no qual indivíduos saudáveis desenvolvem respostas fisiológicas antecipatórias diante de escolhas desvantajosas a longo prazo antes de conseguirem articular conscientemente as regras do jogo.\cite{damasio94, bechara1997}
+
+Essa visão converge diretamente com o conceito de racionalidade limitada (bounded rationality) de Herbert Simon e com a psicologia da heurística afetiva. Organismos biológicos operam sob restrições severas de tempo, informação e capacidade computacional, tornando simulações exaustivas impraticáveis. Nesse cenário, as emoções funcionam como heurísticas satisfatórias (satisficing heuristics) e representações comprimidas de avaliações passadas e necessidades internas, otimizadas para velocidade e utilidade em ambientes dinâmicos e parcialmente observáveis.\cite{borotschnig2025emotions}
+
+Isso corrobora com o alto custo computacional, lentidão no treinamento e eficiência limitada em situações inéditas, em cenários com alta dimensionalidade de estados e ações, enfrentados pelos algoritmos de RL.
+
+Pesquisas recentes têm discutido o desenvolvimentos de fatores emocionais no processo de aprendizado de máquina. A maioria absoluta dos modelos computacionais de emoção aplicados ao aprendizado fundamenta-se no formalismo de Processos de Decisão de Markov (MDP), definidos pela tupla $\langle S, A, T, r, \gamma \rangle$. No ciclo clássico de Aprendizado por Reforço ilustrado na figura \ref{fig:RL}, o agente observa um estado $S_t$, executa uma ação $A_t$ e recebe uma recompensa externa $R_{t+1}$ do ambiente. \cite{emotionRL}
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=2.5in]{assets/RL.drawio.png}
+	\caption{Aprendizado por Reforço. fonte: do autor}
+	\label{fig:RL}
+\end{figure}
+
+As emoções artificiais são inseridas nesse ciclo, basicamente, de três formas distintas: (1) modificando a função de recompensa (reward shaping intrínseco), (2) modulando hiperparâmetros de aprendizado (como a taxa de aprendizado $\alpha$ ou a temperatura de exploração) e (3) influenciando diretamente a política de seleção de ações $\pi(a\vert{}s)$. 
+
+Neste artigo apresentamos um ensaio para uma nova arquitetura de aprendizado de máquina batizada de Aprendizado por Reforço Somático (SRL). Inspirada na SMH, essa arquitetura visa adicionar emoções artificiais disparadas durante o ciclo de aprendizado por reforço de maneira a influenciar na política de seleção da ação a ser executada. Este trabalho é desenvolvido desde 2022 em uma tese de doutorado entitulada ``Aprendizado por Reforço Somático'' e é uma continuidade do trabalho apresentado no 35th Brazilian Conference on Intelligent Systems (BRACIS 2025)\cite{sql}. No BRACIS apresentamos um ensaio com um agente SRL adaptando o algoritmo de Q-Learning, resolvendo um problema simples com espaço de ações e estados discretos no ambiente FrozenLake. Aqui aumentamos a complexidade do ambiente, com espaço de ações discreto porém de estados contínuo e melhoramos o algoritmo de maneira a acoplá-lo a diversos agentes de referência presentes na biblioteca Stable Baselines3 (SB3) \cite{sb3}. Esse ensaio apresenta um agente SRL acoplado ao agente Deep Q-Learning (DQN), denominado Somatic Deep Q-Learning (SDQN), resolvendo o problema do LunnarLander-v3 da biblioteca Gymnasium \cite{gymn}.
+
+Apresentamos uma comparação entre um agente SDQN e um DQN com parâmetros equivalentes em um estudo de ablação dos parâmetros inseridos na arquitetura SRL e um teste estatístico das hipóteses de pesquisas apresentadas em \ref{sec:met}, finalizando com a conclusão do desempenho obtido.
+
+Destacamos que o fato de utilizarmos emoções artificiais para regular o comportamento de agentes computacionais de maneira análoga ao comportamento biológico de seres dotados de emoções biológicas, não existe intenção alguma de implicar que os agentes aqui desenvolvidos possuem senciência ou qualquer experiência subjetiva. As emoções artificiais são funções computacionais e só receberam esse nome por manter similaridade no SRL ao papel das emoções biológicas no aprendizado biológico.
+
+\subsection{Trabalhos relacionados}
+
+Nos últimos anos o campo de pesquisa do uso de emoções artificiais no aprendizado de máquina passou por uma ruptura estrutural, saindo de ambientes simples com variáveis homeostáticas programadas manualmente \cite{hoggendoorn2009, pimentel2009, cominelli2018, cabrera2023} para agentes baseados em grandes modelos de linguagem (LLMs) e Deep Reinforcement Learning (DRL) \cite{emotionRL,chainOfEmotion}. Nessa nova fase, a emoção deixou de ser um escalar auxiliar para operar como otimização de políticas via recompensas emocionais verificáveis, arquiteturas cognitivas complexas ou mecanismos de controle de circuitos neurais internos.
+
+Com relação à RL destaca-se os trabalhos \cite{hernandez2024generic,correia2025dreamerrl,berto2025motivation} que apresentam o uso de emoções artificiais e marcadores somáticos avaliativos relacionados a mecanismos de homeostase, motivação intrínseca e modelos internos de mundo.
+
+Baseando-se na Teoria da Redução de Impulsos de Hull e na Hierarquia de Necessidades de Maslow, Berto \cite{berto2025motivation} modelou agentes de RL cujos estados incluem desequilíbrios homeostáticos (drives de sobrevivência, afeto e tédio/exploração). Ao incorporar a dimensão hedônica (liking / prazer, inspirada em \cite{Berridge2009}) à função de recompensa do Q-learning, observou-se que agentes com diferentes taxas metabólicas aprendem a equilibrar necessidades fisiológicas e preferências hedônicas. Sob forte pressão de sobrevivência (metabolismo rápido), porém, a necessidade imediata sobrepõe-se ao prazer. Em interações humano-robô (com o robô iCub \cite{icub2010}) e robô-robô (com Teoria da Mente \cite{Berto2025}), a variação na prioridade desses drives e a leitura de estados afetivos dos parceiros permitiram a emergência de perfis comportamentais distintos (Playful vs. Social) e cooperação adaptativa.
+
+Na tese DreamerRL, Correia \cite{correia2025dreamerrl} argumenta que agentes de RL tradicionais sofrem com baixa generalização por dependerem de recompensas extrínsecas desenhadas manualmente. Inspirado na cognição incorporada (embodied cognition), na codificação preditiva do neocórtex (modularidade, esparsidade e hierarquia via arquiteturas como BRIMS \cite{mittal2020learning}) e na arquitetura de inteligência autônoma de Yann LeCun \cite{dawidLecun2024}, o DreamerRL treina um robô humanoide (NAO) com PPO guiado exclusivamente por motivação intrínseca (curiosidade multimodal baseada no erro de predição visual, tátil e proprioceptivo). Embora focado na curiosidade, a arquitetura estabelece que o módulo de motivação intrínseca do modelo de mundo suporta a integração de regulação homeostática e dinâmicas afetivas, reforçando trabalhos pioneiros que utilizam estados afetivos como recompensas intrínsecas para guiar a exploração.
+
+Trabalhos relacionados com reward/policy shaping também se destacam pois possuem o objetivo de otimizar o processo de treinamento, adicionando heurísticas sobre a física e o objetivo do ambiente.  O hierarchical potential-based reward shaping (HPRS) \cite{berducci2025} é um trabalho recente, baseado no potential-based shaping reward (PBRS) \cite{ng1999pbrs}, inclusive avalia o uso deste algoritmo diretamente no LunarLander combinando múltiplos critérios de controle (segurança, alvo e conforto), mostrando como a densificação de recompensas via potencial acelera a convergência preservando a política ótima.
+
+O Aprendizado por Reforço Somático apresentado neste artigo compartilha de muitos dos objetivos presentes nos trabalhos aqui destacados, porém, distingui-se destes por propor um modelo genérico capaz de se adaptar a qualquer algoritmo clássico de RL, buscando melhorar o desempenho dos agentes, acelerando a convergência do treinamento e melhorando a capacidade de adaptabilidade do agente treinado.
+
+
+\section{Aprendizado por Reforço Somático}
+
+\noindent No Aprendizado por Reforço Somático (SRL) encontramos um modelo de aprendizado onde um algoritmo bioinspirado na hipótese dos Marcadores Somáticos (SMH) é acoplado à um algoritmo clássico de aprendizado por reforço com o objetivo de executar uma ação a partir da leitura dos estados e de uma recompensa recebidos do ambiente com o qual está interagindo. 
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.0in]{assets/SRL.drawio.png}
+	\caption{Aprendizado por Reforço Somático. fonte: do autor}
+	\label{fig:SRL}
+\end{figure}
+
+Neste modelo temos alguns conceitos fundamentais (ver figura \ref{fig:SRL}). As Emoções são funções computacionais no agente que fornecem um valor real entre $-1.0$ e $+1.0$, dado uma imagem somática $I$ e uma ação $A$, indicando o quanto uma ação executada foi desagradável ou agradável. $I$ é uma abstração dos estados do agente (espaço de estados do ambiente e internos do agente - homeostase) no momento da execução de uma ação $A$. Essa abstração é responsabilidade de uma função computacional e deve garantir unicidade capaz de indexar a memória somática. Um valor de emoção próximo a $0.0$ sinaliza uma indiferença do agente quanto essa emoção. Essas funções são características específicas do desenvolvimento do agente e inerentes ao ambiente e aos objetivos deste. 
+
+A memória somática é um repositório de emoções ``marcadas'' pelo agente, também chamadas de marcações somáticas ($SM$), indexadas por $I$ e $A$. $SM$ consiste da persistência de um sentimento resultante($F$) ocorrido no momento da execução de $A$ no estado representado por $I$, com um coeficiente de decaimento $d$, caso já exista uma marcação na memória (ver eq. \eqref{eq:ms}). Esse processo é chamado de ``Aprendizado Somático''.
+
+\begin{equation}\label{eq:ms}
+	\small
+	SM_{I,A} \Leftarrow (1-d) \times SM_{I,A} + d \times F(I,A)
+\end{equation} 
+
+O sentimento resultante $F$, por sua vez, consiste num valor resultante de uma somatória das emoções não indiferentes disparadas para o estado representado por $I$ e a ação $A$ (ver eq. \eqref{eq:fres}), normalizados por uma distribuição de probabilidades obtidas pela aplicação da função SoftMax \cite{bridle}. Sendo assim, temos um conjunto de emoções disparadas $f$ e um conjunto de pesos $w$, calculados pelo softmax do módulo do valor $f$ (ver eq. \eqref{eq:softmax}). Uma exceção ao cálculo da resultante ocorre quando o maior peso $w$ calculado supera o valor $0.5$, indicando a existência de uma emoção responsável por mais de $50\%$ da intensidade de todas as emoções disparadas. Neste caso, o valor desta emoção é considerado o valor resultante.
+
+\begin{equation}\label{eq:softmax}
+	\small
+	softmax(|f_1|,|f_2|,...|f_n|) = (w_1,w_2,...w_n) 
+\end{equation}
+
+\begin{equation}\label{eq:fres}
+ 	\small
+ 	F(I,A) = \sum_{i=1}^{n} (f_i \times w_i)
+\end{equation}
+
+A decisão somática é um processo que analisa os valores de $SM$ para um estado representado por $I$, verificando se existe um valor dentre as ações ($A$) marcadas, que extrapola o valor parametrizado como sensibilidade do agente ($\sigma$). Esse valor indica o limite para uma ação ser considerada suficientemente satisfatória. Neste caso, a ação que possuir o maior valor de marcador será executada pelo agente, sem que exista mais nenhuma ponderação.
+
+A avaliação somática propõe uma adaptação do cálculo de utilidade esperada das possíveis ações. Utilizando o conjunto de valores das ações avaliadas para o estado atual pelo algoritmo RL clássico, normalizados pelo SoftMax ($V$) e o sub-conjunto de ações marcadas na memória somática para $I$ $SM$) temos que um o valor de utilidade esperada ($U$) para cada uma das ações possíveis ($a$) é soma destes dois valores (ver eq. \eqref{eq:u}), ou seja, se uma memória somática pra uma dada ação for desagradável (negativa), ela vai decrementar a valor da utilidade esperada, se for agradável (positivo), vai incrementar esse valor. Assim, a ação à ser tomada pelo agente será a que obtiver maior valor de $U$.
+
+\begin{equation}\label{eq:u}
+	\small
+	U(a) =  V(a) + SM(a)
+\end{equation}
+
+Então, o algoritmo geral do SRL possui como parâmetros específicos o decaimento da memória somática $d$ com um valor entre $0.0$ e $1.0$ e a sensibilidade limite de decisão somática $\sigma$ também com um valor entre $0.0$ e $1.0$, além dos demais parâmetros intrínsecos do RL clássico. Para cada episódio de instante $t$ o SRL considera o estado atual do ambiente ($s_t$), o estado anterior ($s_{t-1}$), a ação executada no estado anterior ($a$) e a recompensa obtida do ambiente ($r$). A função $somaticImage$ retorna imagem somática de relativa à um estado. (ver alg. \ref{alg:srl}). O Aprendizado Somático é notado entre as linhas 1 a 4. A decisão somática consiste nas linhas 6 e 7. A avaliação somática entre as linhas 9 e 11.
+
+
+\begin{algorithm}
+	\caption{Episódio no SRL}
+	\label{alg:srl}
+	\begin{algorithmic}[1] % [1] enables line numbering
+		\Require $d$, $\sigma$, $s_t$, $s_{t-1}$, $a$, $r$
+		\Ensure ação a ser executada
+	
+		\State $I_t \gets somaticImage(s_t)$
+		\State $I_{t-1} \gets somaticImage(s_{t-1})$
+		\State $F \gets$ resultante das emoções executadas para $I_{t-1}$ e $a$
+		\State registra $F$ na memória somática para $I_{t-1}$ e $a$ 
+		\State busca as $SM$s para $I_t$
+		\If{existe $SM > \sigma$}
+			\Return ação de maior $SM$
+		\EndIf
+		\State executa o algoritmo de RL clássico, passando $s_t$ e $r$
+		\State captura o conjunto de valores das ações na saída do RL clássico ($V$)
+		\State executa a avaliação somática com $V$ e $SM$, formando o conjunto $U$
+		\State
+		\Return ação de maior $U$
+		
+	\end{algorithmic}
+\end{algorithm}
+
+
+
+\section{Metodologia}\label{sec:met}
+\noindent O experimento objeto deste artigo busca comprovar estatisticamente duas hipóteses de pesquisa:
+
+I.	O mecanismo SM reduz a quantidade de episódios de treinamento necessários para convergir o aprendizado de um algoritmo RL
+
+II.	O mecanismo SM aumenta a recompensa final obtida pelo agente treinado, na fase de avaliação.
+
+Consistiu na construção de agentes computacionais na linguagem de programação Python, capazes de resolver problemas em ambientes controlados.
+
+O ambiente utilizado foi o LunarLander-v3, disponível na biblioteca Gymnasium \cite{gymn}. Neste ambiente, o agente deve aterrissar um módulo lunar em uma área demarcada na superfície. O módulo lunar possui três motores acionados pelo agente, proporcionando quatro ações possíveis a cada tomada de decisão (espaço de ações):
+\begin{itemize}
+\item{Nenhuma ação}
+\item{Ativar motor principal}
+\item{Ativar motor da esquerda}
+\item{Ativar motor da direita}
+\end{itemize}
+
+Como sensores do ambiente temos as seguintes leituras (espaço de estados):
+\begin{itemize}
+\item{Posição no eixo x ([-2.5, 2.5])}
+\item{Posição no eixo y ([-2.5, 2.5])}
+\item{Velocidade linear no eixo x ([-10.0, 10.0])}
+\item{Velocidade linear no eixo y ([-10.0, 10.0])}
+\item{Velocidade angular ([-10.0, 10.0])}
+\item{Ângulo de inclinação do módulo lunar ([-6.283855, 6.283855])}
+\item{Sensor de contato perna direita com o solo (boleano)}
+\item{Sensor de contato perna esquerda com o solo (boleano)}
+\end{itemize}
+
+A recompensa fornecida ao agente é acumulada em cada ciclo de ação executada da seguinte forma:
+\begin{itemize}
+\item{aumenta/diminui quanto mais perto/mais longe a sonda está da plataforma de pouso}
+\item{aumenta/diminui quanto mais lento/mais rápido o módulo de pouso está se movendo}
+\item{diminui quanto mais o módulo lunar é inclinado (ângulo não horizontal)}
+\item{aumenta em 10 pontos para cada perna que está em contato com o solo}
+\item{diminui em 0,03 pontos cada quadro em que um motor lateral está ativo}
+\item{diminui em 0,3 pontos cada quadro em que o motor principal está ativo}
+\end{itemize}
+
+Ainda existe uma recompensa adicional de -100 ou +100 pontos por cair ou aterrissar com segurança, respectivamente.
+
+O episódio é considerado resolvido quando a recompensa total for, ao menos, 200 pontos.
+
+Foram construídos agentes RL Deep Q-Network (DQN) confiáveis, baseados nas implementações da biblioteca Stable Baselines3 (SB3) \cite{sb3}, fornecida pelo German Aerospace Center (DLR) - Institute of Robotics and Mechatronics (RM). Como referência, foi utilizado o DQN do SB3. O agente SRL foi estendido do agente DQN do SB3, chamado de agente DQN Somático (SDQN), especializando os métodos ``\_on\_step'' e ``predict'' para adaptar o funcionamento do agente ao descrito no SRL.
+
+O método ``\_on\_step'' é executado em cada decisão do agente e é responsável, no SRL, pelo aprendizado somático. O método ``predict'' é responsável pela predição da próxima ação a ser executada pelo agente. No agente SRL ele:
+\begin{itemize}
+\item{verifica se existe uma ação somática para o estado observado. Caso exista, retorna essa ação para ser executada}
+\item{executa a predição do DQN, coletando as possíveis ações com valores normalizados}
+\item{executa a  Avaliação Somática selecionando uma ação a partir da ponderação das Respostas Somáticas e as ações normalizadas do DQN}
+\end{itemize}
+
+Para o agente SDQN desenvolvemos emoções artificiais relativas ao ambiente de atuação do agente. Tendo em vista os sensores disponíveis no ambiente do LunnarLander-v3 (espaço de estados), desenvolvemos três emoções: emoção horizontal, vertical e rotação.
+
+A emoção horizontal retorna um valor observando o posicionamento do módulo lunar com relação à área de aterrissagem. Caso o módulo esteja fora da região de aterrissagem e a ação realizada resulte uma aproximação, uma emoção positiva é recebida. Caso a ação resulte um distanciamento da área de aterrissagem, a emoção é negativa. Se o módulo estiver horizontalmente na área de aterrissagem, uma emoção neutra (0) é recebida. (ver algoritmo \ref{alg:feel_X})
+
+\begin{algorithm}
+	\small
+	\caption{Emoção Horizontal}
+	\label{alg:feel_X}
+	\begin{algorithmic}[1]
+		\Require Estado anterior $s_{\text{prev}}$, ação $a$
+		\Ensure Valor escalar de saída $\in [-1.0, 1.0]$
+		
+		\Function{Feel}{$s_{\text{prev}}, a, r, s$}
+		\If{$|s_{\text{prev}}.\text{cordX}| > 0.15$}
+		\If{$s_{\text{prev}}.\text{cordX} > 0$}
+		\If{$a = 1$}
+		\If{$s_{\text{prev}}.\text{linearVX} > -0.2$}
+		\State \Return $1.0$
+		\EndIf
+		\ElsIf{$a = 3$}
+		\State \Return $-1.0$
+		\ElsIf{$a = 0$}
+		\State \Return $-0.5$
+		\EndIf
+		\EndIf
+		\If{$s_{\text{prev}}.\text{cordX} < 0$}
+		\If{$a = 1$}
+		\State \Return $-1.0$
+		\ElsIf{$a = 3$}
+		\If{$s_{\text{prev}}.\text{linearVX} < 0.2$}
+		\State \Return $1.0$
+		\EndIf
+		\ElsIf{$a = 0$}
+		\State \Return $-0.5$
+		\EndIf
+		\EndIf
+		\EndIf
+		\State \Return $0.0$
+		\EndFunction
+	\end{algorithmic}
+\end{algorithm}
+
+A emoção vertical reage à altitude do módulo lunar. Se a ação realizada resultar uma subida do módulo, uma emoção negativa é recebida. Caso a ação resulte uma aproximação do solo, uma emoção positiva é recebida. A emoção vertical é negativa também se a aproximação do módulo lunar for muito rápida. (ver algoritmo \ref{alg:feel_Y})
+
+\begin{algorithm}
+	\small
+	\caption{Emoção Vertical}
+	\label{alg:feel_Y}
+	\begin{algorithmic}[1]
+		\Require Estado anterior $s_{\text{prev}}$, ação $a$ 
+		\Ensure Valor escalar de saída $\in [-1.0, 1.0]$
+		
+		\Function{Feel}{$s_{\text{prev}}, a, r, s$}
+		\If{$s_{\text{prev}}.\text{cordY} > 1.5$} 
+		\If{$a = 2$}
+		\State \Return $-1.0$
+		\EndIf
+		\ElsIf{$s_{\text{prev}}.\text{cordY} > 1.0$}
+		\If{$s_{\text{prev}}.\text{linearVY} > 0 \land a = 2$}
+		\State \Return $-1.0$
+		\EndIf
+		\ElsIf{$s_{\text{prev}}.\text{cordY} > 0.5$}
+		\If{$s_{\text{prev}}.\text{linearVY} < -0.3$}
+		\If{$a = 2$}
+		\State \Return $1.0$
+		\Else
+		\State \Return $-0.5$
+		\EndIf
+		\EndIf
+		\Else
+		\If{$s_{\text{prev}}.\text{linearVY} < -0.2$}
+		\If{$a = 2$}
+		\State \Return $1.0$
+		\Else
+		\State \Return $-1.0$
+		\EndIf
+		\EndIf
+		\EndIf
+		\State \Return $0.0$
+		\EndFunction
+	\end{algorithmic}
+\end{algorithm}
+
+A emoção de rotação reage à inclinação do módulo lunar. Caso o módulo lunar esteja inclinado com valor, em módulo, maior que 0.2, observa-se o resultado da ação. Caso a ação produza um aumento na inclinação, é retornado um valor negativo como emoção. Caso contrário, retorna-se um valor positivo. (ver algoritmo \ref{alg:feel_rot})
+
+\begin{algorithm}
+	\small
+	\caption{Emoção Rotação}
+	\label{alg:feel_rot}
+	\begin{algorithmic}[1]
+		\Require Estado anterior $s_{\text{prev}}$, ação $a$
+		\Ensure Valor escalar de saída $\in [-1.0, 1.0]$
+		
+		\Function{Feel}{$s_{\text{prev}}, a, r, s$}
+		\If{$|s_{\text{prev}}.\text{angle}| > 0.2$}
+		\If{$s_{\text{prev}}.\text{angle} < 0$}
+		\If{$s_{\text{prev}}.\text{angularV} \leq 0$}
+		\If{$a = 3$}
+		\State \Return $1.0$
+		\ElsIf{$a = 1$}
+		\State \Return $-1.0$
+		\Else
+		\State \Return $-0.5$
+		\EndIf
+		\Else
+		\If{$a = 3$}
+		\State \Return $0.5$
+		\ElsIf{$a = 1$}
+		\State \Return $-1.0$
+		\EndIf
+		\EndIf
+		\Else
+		\If{$s_{\text{prev}}.\text{angularV} \geq 0$}
+		\If{$a = 1$}
+		\State \Return $1.0$
+		\ElsIf{$a = 3$}
+		\State \Return $-1.0$
+		\Else
+		\State \Return $-0.5$
+		\EndIf
+		\Else
+		\If{$a = 1$}
+		\State \Return $0.5$
+		\ElsIf{$a = 3$}
+		\State \Return $-1.0$
+		\EndIf
+		\EndIf
+		\EndIf
+		\EndIf
+		\State \Return $0.0$
+		\EndFunction
+	\end{algorithmic}
+\end{algorithm}
+
+Outra função desenvolvida para o agente foi a para produção da imagem somática $I$ ($somaticImage$). Ela captura os valores dos sensores do agente e os transforma em uma string, considerando arredondamentos e separando-os pelo caractere ``$|$''. Os arredondamentos abstraem o estado geral do agente, além de garantir uma maior generalização, permitindo detectar a similaridade entre estados. Os arredondamentos ocorrem da seguinte forma:
+
+\begin{itemize}
+	\item{Posição no eixo x: duas casas decimais}
+	\item{Posição no eixo y: uma casa decimal}
+	\item{Velocidade linear no eixo x: duas casas decimais}
+	\item{Velocidade linear no eixo y: uma casa decimal}
+	\item{Velocidade angular: uma casa decimal}
+	\item{Ângulo de inclinação do módulo lunar: uma casa decimal}
+\end{itemize}
+
+Um exemplo de uma imagem somática produzida: ``$1.23|1.2|1.23|0.1|0.1|0.2|0|0$''.
+
+O experimento foi executado em duas etapas: o estudo de ablação e a validação das hipóteses de pesquisa. O estudo de ablação tem o objetivo de avaliar o impacto de cada uma das emoções artificiais desenvolvidas no agente SDQN bem como selecionar os parâmetro de decaimento da memória somática e sensibilidade do agente SDQN. No estudo de ablação das emoções executou-se a comparação de treinamento e validação do agente DQN referência e de outros cinco agentes SDQN: agente com apenas a emoção horizontal (H), apenas a emoção vertical (V), apenas a emoção de rotação (R), as emoções horizontal e vertical (HV) e as emoções horizontal, vertical e rotação (HVR), ambos com o decaimento da memória somática $0.3$ e sensibilidade $0.7$. Na ablação do parâmetro de decaimento da memória somática, foram utilizados 3 agentes SDQN com decaimentos $0.3$, $0.5$ e $0.7$, ambos HVR e sensibilidade $0.7$. Na ablação da sensibilidade foram utilizados 3 agentes SDQN com sensibilidades $0.5$, $0.7$ e $0.9$, ambos HVR e com decaimento de memória somática $0.5$. Cada um dos ensaios foi executado com as mesmas oito sementes de aleatoriedade do ambiente. Com cada uma das sementes executou-se 2000 episódios de treinamento e 100 episódios de validação. A análise de convergência do treinamento foi realizada considerando a média aritmética de 100 episódios. Quando o agente atingiu uma pontuação média maior que 200 duas vezes seguidas, foi assumido que o treinamento convergiu.
+
+Como hiper-parâmetros para os agentes utilizamos os sugeridos pelo DLR-RM, no repositório rl-baselines3-zoo (SB3-Zoo) \cite{sb3-zoo}, para solução do LunnarLander-v3, com algumas adaptações:
+\begin{list}{}{}
+	\item{$learning\_rate=2.5e-4$}
+	\item{$buffer\_size=200000$}
+	\item{$batch\_size=128$}
+	\item{$learning\_starts=10000$},
+	\item{$tau=1.0$},
+	\item{$gamma=0.99$}
+	\item{$train\_freq=16$}
+	\item{$target\_update\_interval=1000$}
+	\item{$exploration\_fraction=0.2$}
+	\item{$exploration\_final_eps=0.02$}
+	\item{$policy\_kwargs={"net\_arch": [256, 256]}$}
+	\item{$device="cuda"$}
+\end{list}	
+
+Para validar as hipóteses de pesquisa foram executados dois ensaios, um com o agente DQN referência e outro com o agente SDQN com o conjunto de emoções artificiais, sensibilidade e decaimento de memória somática selecionados pelo ensaio de ablação. Nesses ensaios foram executados treinamento e validação com trinta sementes distintas (as mesmas trinta sementes para cada agente). Essa quantidade segue os padrões de avaliação de agentes de RL estabelecidos em estudos de referência \cite{drlmatters,hitchhikersguide}. O método de execução foi o mesmo do estudo de ablação (2000 episódios de treinamento e 100 de validação, convergência obtida com pontuação média maior que 200 duas vezes seguidas). Durante as execuções foram coletados o episódio de convergência do treinamento e o valor total médio da recompensa da avaliação do modelo obtido do episódio de convergência do treinamento. Com o conjunto de valores dos episódios da convergência avaliou-se a métrica de velocidade de treinamento na tentativa de comprovar a hipótese I. Já, com o valor médio da recompensa, avaliou-se a recompensa média atingida na avaliação dos agentes, na tentativa de comprovar a hipótese II.
+
+Como método de avaliação dessas métricas, executou-se o teste de normalidade dos dados (Shapiro-Wilk) com a obtenção do p-valor de cada uma das sequências. Se as duas comparadas se comportarem normalmente, executamos o Teste T de Student (paramétrico), caso contrário executamos o teste de Wilcoxon-Mann-Whitney (não paramétrico) para análise de diferença estatística dos dados. 
+
+\section{Resultados}
+\noindent Como dito na Metodologia, foram executados dois tipos de experimentos: o estudo de ablação e a validação de hipótese.
+
+\subsection{Ablação}
+
+Os resultados do estudo de ablação das emoções demonstraram que o agente DQN clássico conseguiu convergir em aproximadamente 1500 episódios, já o agente SDQN com todas as emoções ativas (HVR) converge em aproximadamente 1300 episódios (ver figura \ref{fig:Abla1}). Nota-se também que, apesar dos agentes SDQN V e HV convergirem nos mesmos 1300 episódios, a recompensa média do HVR é superior do que estes. Os agentes. 
+
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.5in]{assets/ablation1.png}
+	\caption{Progresso do treinamento dos agentes (Emotions Ablation). fonte: do autor}
+	\label{fig:Abla1}
+\end{figure}
+
+
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.5in]{assets/ablation3.png}
+	\caption{Recompensas totais de avaliação (Emotions Ablation). fonte: do autor}
+	\label{fig:Abla2}
+\end{figure}
+
+
+Com relação ao comportamento dos agentes em avaliação, o DQN treinado demonstrou certa variação, em algumas vezes não atingindo os 200 pontos mínimos. Apesar dos agentes SDQN H, V , R e HV não demonstrarem melhoras, o HVR demonstra resultados maiores e maior estabilidade.
+
+Na ablação do parâmetro de decaimento da memória somática nota-se uma resposta melhor do decaimento $0.3$ no aprendizado (ver figura \ref{fig:AblaDecay1}), apesar de resultados semelhantes com os demais. Porém, na avaliação, o decaimento $0.3$ demonstra melhor resultado (ver figura \ref{fig:AblaDecay2}). Na do parâmetro de sensibilidade nota-se uma melhor resposta ao aprendizado e nos resultados de avaliação com $0.7$ (ver figuras \ref{fig:AblaSens1} e \ref{fig:AblaSens2}). Desta forma, definimos o agente SDQN HVR, com os parâmetros do mecanismo de marcador somático para uso na validação das hipóteses, como:
+\begin{list}{}{}
+	\item{$decay = 0.3$}
+	\item{$sensibility = 0.7$}
+\end{list}
+
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.5in]{assets/ablation_decay_1.png}
+	\caption{Progresso do treinamento dos agentes (Decay Ablation). fonte: do autor}
+	\label{fig:AblaDecay1}
+\end{figure}
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.5in]{assets/ablation_decay_3.png}
+	\caption{Evaluation Reward (Decay Ablation). fonte: do autor}
+	\label{fig:AblaDecay2}
+\end{figure}
+
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.5in]{assets/ablation_sens_1.png}
+	\caption{Progresso do treinamento dos agentes (Sensibility Ablation). fonte: do autor}
+	\label{fig:AblaSens1}
+\end{figure}
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.5in]{assets/ablation_sens_2.png}
+	\caption{Evaluation Reward (Sensibility Ablation). fonte: do autor}
+	\label{fig:AblaSens2}
+\end{figure}
+
+\subsection{Validação das hipóteses}
+
+No ensaio de validação da hipótese I (O mecanismo SM reduz a quantidade de episódios de treinamento necessários para convergir o aprendizado de um algoritmo RL) notou-se que, em até 2000 episódios de treinamento, com 30 sementes diferentes, o agente DQN convergiu em, aproximadamento 1800 episódios. Já o agente SDQN convergiu em, aproximadamente, 1500 episódios. Os valores médios de episódios de convergência obtidos são: (ver figura \ref{fig:HipoTest1})
+\begin{list}{}{}
+	\item Episódio médio de convergência para o SDQN: 1523.33 (± 135.85)
+	\item Episódio médio de convergência para o DQN: 1803.50 (± 164.48)
+\end{list}
+
+A análise estatística da velocidade de treinamento (quantidade de episódios necessários para convergir) tivemos:
+\begin{list}{}{}
+	\item Shapiro-Wilk p-valor para SDQN: 0.00082
+	\item Shapiro-Wilk p-valor para DQN: 0.00133
+
+\end{list}
+
+Como o valor do p-valor Shapiro-Wilk do SDQN e do DQN demonstram um comportamento não normal, aplicamos o teste de hipótese não paramétrico de Wilcoxon-Mann-Whitney, que obteve um valor $p-valor = 0.00000$, menor que $0.05$, o que demonstra a existência de diferença estatística entre os dois agentes, comprovando a hipótese que o SDQN necessita de menos episódios que o DQN para convergir o treinamento.
+
+No ensaio de validação da hipótese II (O mecanismo SM aumenta a recompensa final obtida pelo agente durante o a avaliação) obtivemos: (ver figura \ref{fig:HipoTest2})
+\begin{list}{}{}
+	\item Recompensa total média de avaliação para o SDQN: 205.71 (± 43.84)
+	\item Recompensa total média de avaliação para o DQN: 196.91 (± 26.26)
+\end{list}
+
+A análise estatística da recompensa total média temos:
+\begin{list}{}{}
+	\item Shapiro-Wilk p-valor para SDQN: 0.06903
+	\item Shapiro-Wilk p-valor para DQN: 0.00633
+\end{list}
+
+Os dois valores demonstram comportamentos não normais para os agentes, o que nos leva novamente para o teste de Wilcoxon-Mann-Whitney, obtendo um valor $p-valor = 0.18090$, maior que $0.05$, não demonstrando uma diferença estatística entre os dois algoritmos. Porém, como os dois algoritmos apresentam outliers severos (sementes 13 e 23 para SDQN e 14 para DQN) e por termos executados o treinamento com, exatamente as mesmas 30 sementes para os dois agentes (amostras pareadas), podemos executar o Teste de Postos Sinalizados de Wilcoxon (Wilcoxon signed-rank test) a fim de detectar a diferença estatística entre os dois agentes \cite{demsar2006statistical,wilcoxon1945individual}.
+
+A comparação entre SDQN e DQN via teste de Wilcoxon signed-rank não indicou diferença estatisticamente significativa ($p = 0,118$). Embora as medidas de tamanho de efeito sugiram uma leve vantagem a favor de SDQN ($A_{12} = 0,601$; Cliff's $\delta = 0,202$, magnitude pequena), os dados atuais não permitem descartar que a diferença observada seja fruto de variabilidade amostral.
+
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.5in]{assets/hipo_test_1.png}
+	\caption{Progresso do treinamento dos agentes. fonte: do autor}
+	\label{fig:HipoTest1}
+\end{figure}
+
+
+\begin{figure}[!t]
+	\centering
+	\includegraphics[width=3.5in]{assets/hipo_test_2.png}
+	\caption{Evaluation Reward. fonte: do autor}
+	\label{fig:HipoTest2}
+\end{figure}
+
+\section{Conclusão}
+
+Trabalhos recentes como o HPRS \cite{berducci2025} demonstram que a injeção de múltiplos requisitos de controle via Potential-Based Reward Shaping \cite{ng1999pbrs} acelera significativamente a convergência no LunarLander ao densificar o sinal de recompensa. Os resultados obtidos pelo SDQN seguem essa mesma direção de ganho em velocidade de convergência, porém alcançados por um mecanismo distinto: em vez de alterar a função de recompensa do MDP, o SRL atua diretamente sobre a seleção de ações via memória e avaliação somática. Ou seja, o HPRS injeta conhecimento de domínio na função de recompensa o SRL proposto neste artigo injeta conhecimento através das emoções artificias no processo decisório, mantendo a função de recompensa do ambiente intacta e usando a Memória Somática para atalhos de decisão (Decisão Somática) e ponderação de utilidade (Avaliação Somática).
+
+A hipótese I colocada foi comprovada estatisticamente, demonstrando que o agente SDQN proposto possui uma velocidade de convergência de treinamento maior, porém a hipótese II foi estatisticamente refutada, mostrando que não se pode afirmar que o SDQN possui um melhor desempenho em validação com relação ao DQN, apesar de verificarmos uma leve vantagem para o SDQN. Apesar disso, o efeito dos marcadores somáticos em agentes após a fase de treinamento não pôde ser avaliado completamente uma vez que foram considerados apenas 100 episódios de avaliação e o processo de aprendizado somático é constante durante a ''vida´´ do agente. 
+
+Os resultados demonstram, então, que o modelo SRL parece promissor e pode produzir agentes com melhores resultados em treinamento em comparação aos modelos clássicos. Porém vale destacar o volumoso esforço despendido para equalizar as funções de emoções artificiais capazes de responder adequadamente ao ambiente do LunarLander. Essas funções precisam modelar as capacidades sensoriais do agente, de maneira a guia-lo no ambiente baseando-se no objetivo esperado. Outro esforço importante é o de elaboração de uma generalização dos estados para formar a imagem somática, fundamental para concluir o quanto um estado é parecido com outro e buscar o marcador somático na memória somática. Essas complexidades de processos no desenvolvimento tornam o agente desenvolvido muito especializado em resolver o ambiente para o qual foi desenvolvido. Qualquer mudança no problema a ser resolvido, deve produzir uma demanda de desenvolvimento nesses aspectos para adaptar o agente.
+
+Este ensaio representa um avanço com relação ao anterior \cite{sql} por considerar um espaço de estados contínuo, mesmo com o de ações ainda discreto. Um próximo passo deve ser considerar um ensaio em um ambiente onde ambos (estados e ações) sejam contínuos.
+
+Como as emoções artificiais incorporam conhecimento prévio do ambiente, esse experimento valida a características do SDQN frente ao DQN puro. Um outro próximo passo importante para validação seria comparar o SDQN com um baseline PBRS utilizando as mesmas informações fornecidas pelas emoções artificiais para verificar o ganho arquitetural proposto.
+
+Outro aspecto a se desenvolver é o funcionamento do marcador somático com relação as emoções artificiais de maneira a generalizar mais o funcionamento deste mecanismo.
+
+\bibliographystyle{IEEEtran}
+\bibliography{bibliography}
+
+
+\begin{IEEEbiographynophoto}{Third C. Author, Jr.} (M'87) received the B.S. degree in mechanical
+	engineering from National Chung Cheng University, Chiayi, Taiwan, in 2004
+	and the M.S. degree in mechanical engineering from National Tsing Hua
+	University, Hsinchu, Taiwan, in 2006. He is currently pursuing the Ph.D.
+	degree in mechanical engineering at Texas A{\&}M University, College
+	Station, TX, USA.
+	
+	From 2008 to 2009, he was a Research Assistant with the Institute of
+	Physics, Academia Sinica, Tapei, Taiwan. His research interest includes the
+	development of surface processing and biological/medical treatment
+	techniques using nonthermal atmospheric pressure plasmas, fundamental study
+	of plasma sources, and fabrication of micro- or nanostructured surfaces.
+	
+	Mr. Author's awards and honors include the Frew Fellowship (Australian
+	Academy of Science), the I. I. Rabi Prize (APS), the European Frequency and
+	Time Forum Award, the Carl Zeiss Research Award, the William F. Meggers
+	Award and the Adolph Lomb Medal (OSA).
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Third C. Author, Jr.} (M'87) received the B.S. degree in mechanical
+	engineering from National Chung Cheng University, Chiayi, Taiwan, in 2004
+	and the M.S. degree in mechanical engineering from National Tsing Hua
+	University, Hsinchu, Taiwan, in 2006. He is currently pursuing the Ph.D.
+	degree in mechanical engineering at Texas A{\&}M University, College
+	Station, TX, USA.
+	
+	From 2008 to 2009, he was a Research Assistant with the Institute of
+	Physics, Academia Sinica, Tapei, Taiwan. His research interest includes the
+	development of surface processing and biological/medical treatment
+	techniques using nonthermal atmospheric pressure plasmas, fundamental study
+	of plasma sources, and fabrication of micro- or nanostructured surfaces.
+	
+	Mr. Author's awards and honors include the Frew Fellowship (Australian
+	Academy of Science), the I. I. Rabi Prize (APS), the European Frequency and
+	Time Forum Award, the Carl Zeiss Research Award, the William F. Meggers
+	Award and the Adolph Lomb Medal (OSA).
+\end{IEEEbiographynophoto}
+
+\begin{IEEEbiographynophoto}{Third C. Author, Jr.} (M'87) received the B.S. degree in mechanical
+	engineering from National Chung Cheng University, Chiayi, Taiwan, in 2004
+	and the M.S. degree in mechanical engineering from National Tsing Hua
+	University, Hsinchu, Taiwan, in 2006. He is currently pursuing the Ph.D.
+	degree in mechanical engineering at Texas A{\&}M University, College
+	Station, TX, USA.
+	
+	From 2008 to 2009, he was a Research Assistant with the Institute of
+	Physics, Academia Sinica, Tapei, Taiwan. His research interest includes the
+	development of surface processing and biological/medical treatment
+	techniques using nonthermal atmospheric pressure plasmas, fundamental study
+	of plasma sources, and fabrication of micro- or nanostructured surfaces.
+	
+	Mr. Author's awards and honors include the Frew Fellowship (Australian
+	Academy of Science), the I. I. Rabi Prize (APS), the European Frequency and
+	Time Forum Award, the Carl Zeiss Research Award, the William F. Meggers
+	Award and the Adolph Lomb Medal (OSA).
+\end{IEEEbiographynophoto}
+
+
+\EOD
+
+\end{document}
+
